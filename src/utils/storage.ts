@@ -2,7 +2,7 @@ import { DEFAULT_EBOOKS, DEFAULT_INSTITUTE_DATA } from '../data/defaultData';
 import { EbookItem, InstituteData } from '../types';
 
 const STORAGE_KEY = 'jit_home_data_v2';
-const EBOOKS_STORAGE_KEY = 'jit_ebooks_v1';
+const EBOOKS_STORAGE_KEY = 'jit_ebooks_v2';
 
 export function loadInstituteData(): InstituteData {
   try {
@@ -322,10 +322,12 @@ export function normalizeEbooks(items: unknown): EbookItem[] {
         typeof item.title === 'string' && item.title.trim()
           ? item.title.trim()
           : 'Untitled E-Book';
-      const defaultAuthor =
-        id === 'ebook-call-of-the-soul' || title.toLowerCase() === 'the call of the soul'
-          ? DEFAULT_EBOOKS[0].author
-          : '';
+      const isDefaultSpiritualBook =
+        id === 'ebook-call-of-the-soul' ||
+        id === 'ebook-tantra-mantra-meditation' ||
+        title.toLowerCase() === 'the call of the soul' ||
+        title.toLowerCase() === 'tantra, mantra & meditation';
+      const defaultAuthor = isDefaultSpiritualBook ? DEFAULT_EBOOKS[0].author : '';
       const author =
         typeof item.author === 'string' && item.author.trim()
           ? item.author.trim()

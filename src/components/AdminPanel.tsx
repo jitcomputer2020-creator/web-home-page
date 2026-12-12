@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   Award,
   BookMarked,
   BookOpen,
@@ -644,6 +646,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setEbookAuthor(ebook.author || '');
     setEbookCoverUrl(ebook.coverImageUrl);
     setEbookBuyNowUrl(ebook.buyNowUrl);
+  };
+
+  const moveEbook = (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    onUpdateEbooks((prev) => {
+      if (targetIndex < 0 || targetIndex >= prev.length) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(targetIndex, 0, moved);
+      return copy;
+    });
   };
 
   // --- Tab 4: Photo & Video Gallery ---
@@ -2117,7 +2130,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       onClick={() => {
                         onResetDefaultEbooks();
                         resetEbookForm();
-                        showToast('Restored default E-Book ("The Call of the Soul").');
+                        showToast('Restored default E-Books.');
                       }}
                       className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                     >
@@ -2238,7 +2251,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {ebooks.map((ebook) => (
+                  {ebooks.map((ebook, index) => (
                     <div
                       key={ebook.id}
                       className="rounded-xl border border-slate-200 bg-white p-4 flex items-center gap-4"
@@ -2275,7 +2288,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <ExternalLink className="w-3 h-3 shrink-0" />
                         </a>
 
-                        <div className="flex items-center gap-2 mt-3">
+                        <div className="flex flex-wrap items-center gap-2 mt-3">
+                          <button
+                            type="button"
+                            onClick={() => moveEbook(index, -1)}
+                            disabled={index === 0}
+                            aria-label={`Move ${ebook.title} up`}
+                            title="Move earlier"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveEbook(index, 1)}
+                            disabled={index === ebooks.length - 1}
+                            aria-label={`Move ${ebook.title} down`}
+                            title="Move later"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => startEditEbook(ebook)}

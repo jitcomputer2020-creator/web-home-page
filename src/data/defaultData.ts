@@ -338,5 +338,12 @@ export const DEFAULT_EBOOKS: EbookItem[] = [
     coverImageUrl: '/assets/aistudio/Gemini_Generated_Image_x6soo5x6soo5x6so_7b01b7cd.png',
     buyNowUrl: 'https://drive.google.com/file/d/1VqWCc6IeS2vqW7i1_cHFVE6SRoFsL-Oq/view?usp=sharing',
   },
+  {
+    id: 'ebook-tantra-mantra-meditation',
+    title: 'Tantra, Mantra & Meditation',
+    author: 'Prasenjit Biswas',
+    coverImageUrl: '/assets/aistudio/Gemini_Generated_Image_gu6dfzgu6dfzgu6d_fcb27aa7.png',
+    buyNowUrl: 'https://drive.google.com/file/d/1A8vcCzLbN_KqLNXYyGP9smZ7-sNXuGZS/view?usp=sharing',
+  },
 ];
 
