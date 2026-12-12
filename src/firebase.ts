@@ -50,6 +50,9 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 export const HOMEPAGE_COLLECTION = 'siteContent';
 export const HOMEPAGE_DOC_ID = 'homepage';
 export const HOMEPAGE_DOC_PATH = `${HOMEPAGE_COLLECTION}/${HOMEPAGE_DOC_ID}`;
+export const EBOOKS_COLLECTION = 'site_content';
+export const EBOOKS_DOC_ID = 'ebooks';
+export const EBOOKS_DOC_PATH = `${EBOOKS_COLLECTION}/${EBOOKS_DOC_ID}`;
 export const ENQUIRIES_COLLECTION = 'enquiries';
 export const ADMIN_PRIMARY_EMAIL = 'jitcomputer2020@gmail.com';
 

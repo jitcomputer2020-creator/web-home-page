@@ -185,3 +185,11 @@ export interface InstituteData {
   certificates: CertificateRecord[];
   enquiries: AdmissionEnquiry[];
 }
+
+export interface EbookItem {
+  id: string;
+  title: string;
+  coverImageUrl: string;
+  buyNowUrl: string;
+}
+

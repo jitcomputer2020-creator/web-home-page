@@ -1,7 +1,8 @@
-import { DEFAULT_INSTITUTE_DATA } from '../data/defaultData';
-import { InstituteData } from '../types';
+import { DEFAULT_EBOOKS, DEFAULT_INSTITUTE_DATA } from '../data/defaultData';
+import { EbookItem, InstituteData } from '../types';
 
 const STORAGE_KEY = 'jit_home_data_v2';
+const EBOOKS_STORAGE_KEY = 'jit_ebooks_v1';
 
 export function loadInstituteData(): InstituteData {
   try {
@@ -307,3 +308,39 @@ export function validateImportedData(rawJson: string): InstituteData | null {
     return null;
   }
 }
+
+export function normalizeEbooks(items: unknown): EbookItem[] {
+  if (!Array.isArray(items)) return DEFAULT_EBOOKS;
+  return items
+    .filter((item): item is Partial<EbookItem> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `ebook-${idx + 1}`,
+      title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : 'Untitled E-Book',
+      coverImageUrl: typeof item.coverImageUrl === 'string' ? item.coverImageUrl.trim() : '',
+      buyNowUrl:
+        typeof item.buyNowUrl === 'string' && item.buyNowUrl.trim()
+          ? item.buyNowUrl.trim()
+          : DEFAULT_EBOOKS[0].buyNowUrl,
+    }));
+}
+
+export function loadEbooks(): EbookItem[] {
+  try {
+    const raw = window.localStorage.getItem(EBOOKS_STORAGE_KEY);
+    if (!raw) return DEFAULT_EBOOKS;
+    const parsed = JSON.parse(raw);
+    return normalizeEbooks(parsed);
+  } catch {
+    return DEFAULT_EBOOKS;
+  }
+}
+
+export function saveEbooks(ebooks: EbookItem[]): boolean {
+  try {
+    window.localStorage.setItem(EBOOKS_STORAGE_KEY, JSON.stringify(ebooks));
+    return true;
+  } catch {
+    return false;
+  }
+}
+

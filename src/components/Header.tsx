@@ -12,6 +12,7 @@ interface HeaderProps {
 
 const NAV_LINKS = [
   { label: 'Courses', href: '#courses' },
+  { label: 'E-Books', href: '#ebooks' },
   { label: 'Notices', href: '#notices' },
   { label: 'Gallery', href: '#gallery' },
   { label: 'Reviews', href: '#reviews' },
@@ -65,10 +66,10 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </button>
 
-        {/* Zone 2: 5 concise single-line navigation links */}
+        {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600"
+          className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm font-medium text-slate-600"
         >
           {NAV_LINKS.map((link) => (
             <a

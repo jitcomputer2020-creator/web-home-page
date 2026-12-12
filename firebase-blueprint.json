@@ -149,12 +149,38 @@
         }
       },
       "required": ["email", "role"]
+    },
+    "EbooksCatalog": {
+      "title": "EbooksCatalog",
+      "description": "Public E-Book Sell catalog synced at site_content/ebooks.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "description": "List of e-books with title, coverImageUrl, and buyNowUrl."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of admin who saved the update."
+        }
+      },
+      "required": ["items"]
     }
   },
   "firestore": {
     "/siteContent/{docId}": {
       "schema": { "$ref": "#/entities/SiteContent" },
       "description": "Stores public homepage CMS state at siteContent/homepage."
+    },
+    "/site_content/{docId}": {
+      "schema": { "$ref": "#/entities/EbooksCatalog" },
+      "description": "Stores E-Book Sell catalog at site_content/ebooks."
     },
     "/enquiries/{enquiryId}": {
       "schema": { "$ref": "#/entities/AdmissionEnquiry" },

@@ -125,12 +125,32 @@ service cloud.firestore {
         && data.status in ['New', 'Contacted', 'Enrolled'];
     }
 
+    function isValidEbooksDoc(data) {
+      return data.keys().hasAll(['items', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['items', 'updatedAt', 'updatedBy'])
+        && data.items is list && data.items.size() <= 100
+        && data.updatedAt == request.time
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid;
+    }
+
     // Public homepage CMS state (read-only for visitors, write-protected for verified Admin)
     match /siteContent/{docId} {
       allow get: if docId == 'homepage';
       allow list: if false;
       allow create: if isSignedIn() && docId == 'homepage' && isValidSiteContent(incoming()) && isAdmin();
       allow update: if isSignedIn() && docId == 'homepage' && isValidSiteContent(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    // E-Book Sell catalog (read-only for visitors at site_content/ebooks, write-protected for verified Admin)
+    match /site_content/{docId} {
+      allow get: if docId == 'ebooks';
+      allow list: if false;
+      allow create: if isSignedIn() && docId == 'ebooks' && isValidEbooksDoc(incoming()) && isAdmin();
+      allow update: if isSignedIn() && docId == 'ebooks' && isValidEbooksDoc(incoming()) && isAdmin();
       allow delete: if false;
     }
 

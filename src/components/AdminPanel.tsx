@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   Award,
+  BookMarked,
   BookOpen,
   Building2,
   Check,
@@ -34,6 +35,7 @@ import {
   CustomSectionBlock,
   CustomSectionPlacement,
   CustomSectionTheme,
+  EbookItem,
   EnquiryStatus,
   FacilityBentoCard,
   FacilityCardStyle,
@@ -62,6 +64,7 @@ export type CloudSyncStatus = 'local-only' | 'idle' | 'saving' | 'synced' | 'err
 interface AdminPanelProps {
   isOpen: boolean;
   data: InstituteData;
+  ebooks: EbookItem[];
   firebaseUserEmail: string | null;
   isCloudAdmin: boolean;
   cloudSyncStatus: CloudSyncStatus;
@@ -70,6 +73,8 @@ interface AdminPanelProps {
   onDisconnectCloudAdmin: () => Promise<void>;
   onPushCurrentToCloud: () => Promise<void>;
   onUpdateData: (updater: (prev: InstituteData) => InstituteData) => void;
+  onUpdateEbooks: (updater: (prev: EbookItem[]) => EbookItem[]) => void;
+  onResetDefaultEbooks: () => void;
   onUpdateEnquiryStatus: (enquiryId: string, status: EnquiryStatus) => void;
   onDeleteEnquiry: (enquiryId: string) => void;
   onImportData: (imported: InstituteData) => void;
@@ -84,6 +89,7 @@ type AdminTab =
   | 'portals'
   | 'campus'
   | 'courses'
+  | 'ebooks'
   | 'gallery'
   | 'notices-features'
   | 'reviews'
@@ -123,6 +129,7 @@ const PLACEMENT_OPTIONS: Array<{ value: CustomSectionPlacement; label: string }>
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   isOpen,
   data,
+  ebooks,
   firebaseUserEmail,
   isCloudAdmin,
   cloudSyncStatus,
@@ -131,6 +138,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onDisconnectCloudAdmin,
   onPushCurrentToCloud,
   onUpdateData,
+  onUpdateEbooks,
+  onResetDefaultEbooks,
   onUpdateEnquiryStatus,
   onDeleteEnquiry,
   onImportData,
@@ -183,6 +192,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [courseImageUrl, setCourseImageUrl] = useState('');
   const [courseSummary, setCourseSummary] = useState('');
   const [courseModulesText, setCourseModulesText] = useState('');
+
+  // 3b. E-Books
+  const [editingEbookId, setEditingEbookId] = useState<string | null>(null);
+  const [ebookTitle, setEbookTitle] = useState('');
+  const [ebookCoverUrl, setEbookCoverUrl] = useState('');
+  const [ebookBuyNowUrl, setEbookBuyNowUrl] = useState('');
 
   // 4. Gallery
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
@@ -561,6 +576,71 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setCourseModulesText(c.modules.join('\n'));
   };
 
+  // --- Tab 3b: Manage E-Books ---
+  const resetEbookForm = () => {
+    setEditingEbookId(null);
+    setEbookTitle('');
+    setEbookCoverUrl('');
+    setEbookBuyNowUrl('');
+  };
+
+  const handleEbookCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingMedia(true);
+    try {
+      const compressed = await compressImageFile(file, 720, 0.78);
+      setEbookCoverUrl(compressed);
+      showToast('E-Book cover image ready.');
+    } catch {
+      showToast('Could not process E-Book cover image.');
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSaveEbook = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ebookTitle.trim() || !ebookBuyNowUrl.trim()) {
+      showToast('Please provide a Book Name and BUY NOW Link.');
+      return;
+    }
+
+    if (editingEbookId) {
+      onUpdateEbooks((prev) =>
+        prev.map((item) =>
+          item.id === editingEbookId
+            ? {
+                ...item,
+                title: ebookTitle.trim(),
+                coverImageUrl: ebookCoverUrl.trim(),
+                buyNowUrl: ebookBuyNowUrl.trim(),
+              }
+            : item
+        )
+      );
+      showToast('E-Book updated.');
+    } else {
+      const newEbook: EbookItem = {
+        id: `ebook-${Date.now()}`,
+        title: ebookTitle.trim(),
+        coverImageUrl: ebookCoverUrl.trim(),
+        buyNowUrl: ebookBuyNowUrl.trim(),
+      };
+      onUpdateEbooks((prev) => [...prev, newEbook]);
+      showToast('New E-Book added.');
+    }
+    resetEbookForm();
+  };
+
+  const startEditEbook = (ebook: EbookItem) => {
+    setEditingEbookId(ebook.id);
+    setEbookTitle(ebook.title);
+    setEbookCoverUrl(ebook.coverImageUrl);
+    setEbookBuyNowUrl(ebook.buyNowUrl);
+  };
+
   // --- Tab 4: Photo & Video Gallery ---
   const resetGalleryForm = () => {
     setEditingGalleryId(null);
@@ -897,6 +977,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     { id: 'portals', label: 'Quick Links / Portals', icon: ExternalLink },
     { id: 'campus', label: 'Campus & Facilities', icon: Building2 },
     { id: 'courses', label: 'Courses', icon: BookOpen },
+    { id: 'ebooks', label: `Manage E-Books (${ebooks.length})`, icon: BookMarked },
     { id: 'gallery', label: 'Photo & Video Gallery', icon: ImageIcon },
     { id: 'notices-features', label: 'Notices & Features', icon: Megaphone },
     { id: 'reviews', label: 'Student Reviews', icon: Star },
@@ -1997,6 +2078,209 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* TAB 3B: MANAGE E-BOOKS */}
+          {activeTab === 'ebooks' && (
+            <div className="space-y-8">
+              <form
+                onSubmit={handleSaveEbook}
+                className="rounded-xl border border-slate-200 bg-slate-50/50 p-5 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display font-bold text-lg text-[#0A2463]">
+                      {editingEbookId ? 'Edit E-Book' : 'Add New E-Book'}
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Synced live to Cloud Firestore (<span className="font-mono">site_content/ebooks</span>) when signed in with Google Admin.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {editingEbookId && (
+                      <button
+                        type="button"
+                        onClick={resetEbookForm}
+                        className="text-xs font-medium text-slate-600 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" /> Cancel Edit
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onResetDefaultEbooks();
+                        resetEbookForm();
+                        showToast('Restored default E-Book ("The Call of the Soul").');
+                      }}
+                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Restore Default</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                  <div className="md:col-span-9 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Book Name
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={ebookTitle}
+                          onChange={(e) => setEbookTitle(e.target.value)}
+                          placeholder="e.g. The Call of the Soul"
+                          className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          BUY NOW Link (External URL)
+                        </label>
+                        <input
+                          type="url"
+                          required
+                          value={ebookBuyNowUrl}
+                          onChange={(e) => setEbookBuyNowUrl(e.target.value)}
+                          placeholder="https://drive.google.com/..."
+                          className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Cover Page Image (3:4 Ratio URL or Upload)
+                      </label>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={ebookCoverUrl}
+                          onChange={(e) => setEbookCoverUrl(e.target.value)}
+                          placeholder="https://... or upload cover image"
+                          className="flex-1 min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                        />
+                        <label className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg bg-[#0A2463] text-white text-xs font-semibold cursor-pointer whitespace-nowrap">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{uploadingMedia ? 'Processing...' : 'Upload Cover'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleEbookCoverUpload}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-lg bg-[#0A2463] hover:bg-[#1E40AF] text-white text-sm font-semibold cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{editingEbookId ? 'Save E-Book Changes' : 'Add E-Book'}</span>
+                    </button>
+                  </div>
+
+                  {/* Live 3:4 Cover Preview */}
+                  <div className="md:col-span-3">
+                    <p className="text-xs font-semibold text-slate-700 mb-1.5">
+                      Cover Preview (3:4)
+                    </p>
+                    <div className="aspect-[3/4] w-full max-w-[160px] rounded-lg border border-slate-300 bg-[#0A2463] overflow-hidden flex items-center justify-center text-center">
+                      {ebookCoverUrl.trim() ? (
+                        <img
+                          src={ebookCoverUrl.trim()}
+                          alt={ebookTitle || 'E-Book Cover Preview'}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="p-3 text-blue-200 text-xs flex flex-col items-center gap-1.5">
+                          <BookMarked className="w-6 h-6 text-[#F59E0B]" />
+                          <span>Upload or paste cover URL</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </form>
+
+              {ebooks.length === 0 ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center">
+                  <p className="text-sm text-slate-600">
+                    No e-books listed. Add an e-book above or click Restore Default.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {ebooks.map((ebook) => (
+                    <div
+                      key={ebook.id}
+                      className="rounded-xl border border-slate-200 bg-white p-4 flex items-center gap-4"
+                    >
+                      <div className="w-20 aspect-[3/4] rounded-lg bg-[#0A2463] border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                        {ebook.coverImageUrl ? (
+                          <img
+                            src={ebook.coverImageUrl}
+                            alt={ebook.title}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <BookMarked className="w-6 h-6 text-[#F59E0B]" />
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-display font-bold text-base text-[#0A2463] truncate">
+                          {ebook.title}
+                        </h4>
+                        <a
+                          href={ebook.buyNowUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-[#1E40AF] hover:underline truncate max-w-full mt-1"
+                        >
+                          <span className="truncate">{ebook.buyNowUrl}</span>
+                          <ExternalLink className="w-3 h-3 shrink-0" />
+                        </a>
+
+                        <div className="flex items-center gap-2 mt-3">
+                          <button
+                            type="button"
+                            onClick={() => startEditEbook(ebook)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onUpdateEbooks((prev) =>
+                                prev.filter((item) => item.id !== ebook.id)
+                              );
+                              if (editingEbookId === ebook.id) {
+                                resetEbookForm();
+                              }
+                              showToast('E-Book deleted.');
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-200 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

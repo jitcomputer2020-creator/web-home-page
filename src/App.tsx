@@ -14,6 +14,7 @@ import { CourseModal } from './components/CourseModal';
 import { CoursesSection } from './components/CoursesSection';
 import { CustomSectionsRenderer } from './components/CustomSectionsRenderer';
 import { DemoBookingModal } from './components/DemoBookingModal';
+import { EbooksSection } from './components/EbooksSection';
 import { FloatingActions } from './components/FloatingActions';
 import { Footer } from './components/Footer';
 import { GallerySection } from './components/GallerySection';
@@ -25,8 +26,12 @@ import { NoticeTicker } from './components/NoticeTicker';
 import { ReviewsSection } from './components/ReviewsSection';
 import { VerifyAndAdmissionSection } from './components/VerifyAndAdmissionSection';
 import { WhyChooseSection } from './components/WhyChooseSection';
+import { DEFAULT_EBOOKS } from './data/defaultData';
 import {
   ADMIN_PRIMARY_EMAIL,
+  EBOOKS_COLLECTION,
+  EBOOKS_DOC_ID,
+  EBOOKS_DOC_PATH,
   ENQUIRIES_COLLECTION,
   HOMEPAGE_COLLECTION,
   HOMEPAGE_DOC_ID,
@@ -37,13 +42,15 @@ import {
   handleFirestoreError,
   isFirebaseConfigured,
 } from './firebase';
-import { AdmissionEnquiry, Course, EnquiryStatus, InstituteData } from './types';
+import { AdmissionEnquiry, Course, EbookItem, EnquiryStatus, InstituteData } from './types';
 import {
   checkIsCloudAdmin,
   createEnquiryInFirestore,
   deleteEnquiryInFirestore,
   isPrimaryTokenAdmin,
+  saveEbooksToFirestore,
   saveHomepageToFirestore,
+  seedEbooksIfMissing,
   signInAdminWithGoogle,
   signOutAdminGoogle,
   updateEnquiryStatusInFirestore,
@@ -51,9 +58,12 @@ import {
 import {
   buildStructuredInquiryMessage,
   buildWhatsAppUrl,
+  loadEbooks,
   loadInstituteData,
   normalizeData,
+  normalizeEbooks,
   resetInstituteData,
+  saveEbooks,
   saveInstituteData,
 } from './utils/storage';
 
@@ -61,6 +71,10 @@ export default function App() {
   const [data, setData] = useState<InstituteData>(() => loadInstituteData());
   const dataRef = useRef<InstituteData>(data);
   dataRef.current = data;
+
+  const [ebooks, setEbooks] = useState<EbookItem[]>(() => loadEbooks());
+  const ebooksRef = useRef<EbookItem[]>(ebooks);
+  ebooksRef.current = ebooks;
 
   const [activeCourseModal, setActiveCourseModal] = useState<Course | null>(null);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
@@ -83,6 +97,10 @@ export default function App() {
   useEffect(() => {
     saveInstituteData(data);
   }, [data]);
+
+  useEffect(() => {
+    saveEbooks(ebooks);
+  }, [ebooks]);
 
   useEffect(() => {
     return () => {
@@ -138,6 +156,36 @@ export default function App() {
         } catch (wrapped) {
           setCloudSyncError(
             wrapped instanceof Error ? wrapped.message : 'Unable to sync homepage from cloud.'
+          );
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  // Live real-time listener for public E-Book Sell catalog (site_content/ebooks)
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) return;
+
+    const ebooksDocRef = doc(db, EBOOKS_COLLECTION, EBOOKS_DOC_ID);
+    const unsubscribe = onSnapshot(
+      ebooksDocRef,
+      (snapshot) => {
+        if (!snapshot.exists()) {
+          return;
+        }
+        const remote = snapshot.data() as { items?: unknown };
+        if (Array.isArray(remote?.items)) {
+          setEbooks(normalizeEbooks(remote.items));
+        }
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.GET, EBOOKS_DOC_PATH);
+        } catch (wrapped) {
+          setCloudSyncError(
+            wrapped instanceof Error ? wrapped.message : 'Unable to sync E-Books from cloud.'
           );
         }
       }
@@ -261,6 +309,7 @@ export default function App() {
       }
       setCloudSyncStatus('saving');
       await saveHomepageToFirestore(dataRef.current);
+      await seedEbooksIfMissing(ebooksRef.current);
       setCloudSyncStatus('synced');
       showToast('Connected to Cloud Firestore & synced!');
     } catch (error) {
@@ -280,8 +329,55 @@ export default function App() {
   }, []);
 
   const handlePushCurrentToCloud = useCallback(async () => {
-    await pushHomepageToCloud(dataRef.current);
-  }, [pushHomepageToCloud]);
+    if (!isFirebaseConfigured || !isCloudAdminRef.current) return;
+    setCloudSyncStatus('saving');
+    setCloudSyncError(null);
+    try {
+      await saveHomepageToFirestore(dataRef.current);
+      await saveEbooksToFirestore(ebooksRef.current);
+      setCloudSyncStatus('synced');
+    } catch (error) {
+      setCloudSyncStatus('error');
+      setCloudSyncError(
+        error instanceof Error ? error.message : 'Failed to publish changes to cloud.'
+      );
+    }
+  }, []);
+
+  const pushEbooksToCloud = useCallback(async (nextEbooks: EbookItem[]) => {
+    if (!isFirebaseConfigured || !isCloudAdminRef.current) return;
+    setCloudSyncStatus('saving');
+    setCloudSyncError(null);
+    try {
+      await saveEbooksToFirestore(nextEbooks);
+      setCloudSyncStatus('synced');
+    } catch (error) {
+      setCloudSyncStatus('error');
+      setCloudSyncError(
+        error instanceof Error ? error.message : 'Failed to sync E-Books to cloud.'
+      );
+    }
+  }, []);
+
+  const updateEbooks = useCallback(
+    (updater: (prev: EbookItem[]) => EbookItem[]) => {
+      const next = updater(ebooksRef.current);
+      ebooksRef.current = next;
+      setEbooks(next);
+      if (isCloudAdminRef.current) {
+        void pushEbooksToCloud(next);
+      }
+    },
+    [pushEbooksToCloud]
+  );
+
+  const handleResetDefaultEbooks = useCallback(() => {
+    ebooksRef.current = DEFAULT_EBOOKS;
+    setEbooks(DEFAULT_EBOOKS);
+    if (isCloudAdminRef.current) {
+      void pushEbooksToCloud(DEFAULT_EBOOKS);
+    }
+  }, [pushEbooksToCloud]);
 
   const handleSubmitEnquiry = useCallback(
     (
@@ -387,6 +483,8 @@ export default function App() {
         />
         <CustomSectionsRenderer sections={data.customSections} placement="after-courses" />
 
+        <EbooksSection ebooks={ebooks} />
+
         <NoticeBoardSection notices={data.notices} />
 
         <GallerySection gallery={data.gallery} />
@@ -447,6 +545,7 @@ export default function App() {
       <AdminPanel
         isOpen={adminPanelOpen}
         data={data}
+        ebooks={ebooks}
         firebaseUserEmail={firebaseUser?.email ?? null}
         isCloudAdmin={isCloudAdmin}
         cloudSyncStatus={cloudSyncStatus}
@@ -455,6 +554,8 @@ export default function App() {
         onDisconnectCloudAdmin={handleDisconnectCloudAdmin}
         onPushCurrentToCloud={handlePushCurrentToCloud}
         onUpdateData={updateData}
+        onUpdateEbooks={updateEbooks}
+        onResetDefaultEbooks={handleResetDefaultEbooks}
         onUpdateEnquiryStatus={handleUpdateEnquiryStatus}
         onDeleteEnquiry={handleDeleteEnquiry}
         onImportData={handleImportData}

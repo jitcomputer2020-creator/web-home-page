@@ -9,6 +9,9 @@ import {
 } from 'firebase/firestore';
 import {
   ADMIN_PRIMARY_EMAIL,
+  EBOOKS_COLLECTION,
+  EBOOKS_DOC_ID,
+  EBOOKS_DOC_PATH,
   ENQUIRIES_COLLECTION,
   HOMEPAGE_COLLECTION,
   HOMEPAGE_DOC_ID,
@@ -20,7 +23,7 @@ import {
   handleFirestoreError,
   isFirebaseConfigured,
 } from '../firebase';
-import { AdmissionEnquiry, EnquiryStatus, InstituteData } from '../types';
+import { AdmissionEnquiry, EbookItem, EnquiryStatus, InstituteData } from '../types';
 
 const MAX_FIRESTORE_DOC_BYTES = 900_000;
 
@@ -187,3 +190,50 @@ export async function deleteEnquiryInFirestore(enquiryId: string): Promise<void>
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+export async function saveEbooksToFirestore(ebooks: EbookItem[]): Promise<void> {
+  if (!isFirebaseConfigured || !db || !auth) return;
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Sign in with your Google Admin account to save E-Books to the cloud.');
+  }
+
+  const sanitizedItems = stripUndefinedDeep(
+    ebooks.slice(0, 100).map((item) => ({
+      id: item.id,
+      title: item.title.trim(),
+      coverImageUrl: item.coverImageUrl.trim(),
+      buyNowUrl: item.buyNowUrl.trim(),
+    }))
+  );
+
+  const payloadByteSize = new Blob([JSON.stringify({ items: sanitizedItems })]).size;
+  if (payloadByteSize > MAX_FIRESTORE_DOC_BYTES) {
+    throw new PayloadTooLargeError(payloadByteSize);
+  }
+
+  const payload = {
+    items: sanitizedItems,
+    updatedAt: serverTimestamp(),
+    updatedBy: user.uid,
+  };
+
+  try {
+    await setDoc(doc(db, EBOOKS_COLLECTION, EBOOKS_DOC_ID), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, EBOOKS_DOC_PATH);
+  }
+}
+
+export async function seedEbooksIfMissing(ebooks: EbookItem[]): Promise<void> {
+  if (!isFirebaseConfigured || !db || !auth?.currentUser) return;
+  try {
+    const snap = await getDoc(doc(db, EBOOKS_COLLECTION, EBOOKS_DOC_ID));
+    if (!snap.exists()) {
+      await saveEbooksToFirestore(ebooks);
+    }
+  } catch {
+    // Ignore seed probe error; explicit saves surface errors via handleFirestoreError
+  }
+}
+

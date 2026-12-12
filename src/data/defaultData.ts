@@ -329,3 +329,13 @@ export const DEFAULT_INSTITUTE_DATA: InstituteData = {
   ],
   enquiries: [],
 };
+
+export const DEFAULT_EBOOKS = [
+  {
+    id: 'ebook-call-of-the-soul',
+    title: 'The Call of the Soul',
+    coverImageUrl: '/assets/aistudio/Gemini_Generated_Image_x6soo5x6soo5x6so_7b01b7cd.png',
+    buyNowUrl: 'https://drive.google.com/drive/folders/1dXe6N7wnTDPQ4yfQAZ5Hecg0qQZr1iXL',
+  },
+];
+
