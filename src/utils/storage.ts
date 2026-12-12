@@ -309,19 +309,42 @@ export function validateImportedData(rawJson: string): InstituteData | null {
   }
 }
 
+const LEGACY_EBOOK_FOLDER_URL =
+  'https://drive.google.com/drive/folders/1dXe6N7wnTDPQ4yfQAZ5Hecg0qQZr1iXL';
+
 export function normalizeEbooks(items: unknown): EbookItem[] {
   if (!Array.isArray(items)) return DEFAULT_EBOOKS;
   return items
     .filter((item): item is Partial<EbookItem> => Boolean(item && typeof item === 'object'))
-    .map((item, idx) => ({
-      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `ebook-${idx + 1}`,
-      title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : 'Untitled E-Book',
-      coverImageUrl: typeof item.coverImageUrl === 'string' ? item.coverImageUrl.trim() : '',
-      buyNowUrl:
+    .map((item, idx) => {
+      const id = typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `ebook-${idx + 1}`;
+      const title =
+        typeof item.title === 'string' && item.title.trim()
+          ? item.title.trim()
+          : 'Untitled E-Book';
+      const defaultAuthor =
+        id === 'ebook-call-of-the-soul' || title.toLowerCase() === 'the call of the soul'
+          ? DEFAULT_EBOOKS[0].author
+          : '';
+      const author =
+        typeof item.author === 'string' && item.author.trim()
+          ? item.author.trim()
+          : defaultAuthor;
+      const rawBuyNowUrl =
         typeof item.buyNowUrl === 'string' && item.buyNowUrl.trim()
           ? item.buyNowUrl.trim()
-          : DEFAULT_EBOOKS[0].buyNowUrl,
-    }));
+          : DEFAULT_EBOOKS[0].buyNowUrl;
+      const buyNowUrl =
+        rawBuyNowUrl === LEGACY_EBOOK_FOLDER_URL ? DEFAULT_EBOOKS[0].buyNowUrl : rawBuyNowUrl;
+
+      return {
+        id,
+        title,
+        author,
+        coverImageUrl: typeof item.coverImageUrl === 'string' ? item.coverImageUrl.trim() : '',
+        buyNowUrl,
+      };
+    });
 }
 
 export function loadEbooks(): EbookItem[] {

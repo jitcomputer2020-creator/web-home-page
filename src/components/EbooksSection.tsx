@@ -77,22 +77,27 @@ export const EbooksSection: React.FC<EbooksSectionProps> = ({ ebooks }) => {
                           </div>
 
                           <div className="w-full border-t border-amber-400/30 pt-3">
-                            <p className="text-[11px] text-blue-200">
-                              Jharna Institute of Technology
+                            <p className="text-xs font-semibold tracking-wide text-amber-200 uppercase">
+                              {ebook.author || 'Jharna Institute of Technology'}
                             </p>
                           </div>
                         </div>
                       )}
                     </div>
 
-                    {/* Book Title */}
+                    {/* Book Title & Writer Name */}
                     <div className="px-5 pt-5 pb-3">
                       <p className="text-xs font-medium text-slate-500 mb-1">
-                        Digital E-Book · Instant Access
+                        Digital E-Book · Instant PDF View
                       </p>
                       <h3 className="font-display font-extrabold text-lg text-[#0A2463] tracking-tight leading-snug">
                         {ebook.title}
                       </h3>
+                      {ebook.author && (
+                        <p className="text-sm font-medium text-slate-600 mt-1">
+                          By <span className="text-slate-800 font-semibold">{ebook.author}</span>
+                        </p>
+                      )}
                     </div>
                   </div>
 

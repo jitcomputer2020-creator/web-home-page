@@ -157,7 +157,7 @@
       "properties": {
         "items": {
           "type": "array",
-          "description": "List of e-books with title, coverImageUrl, and buyNowUrl."
+          "description": "List of e-books with title, author, coverImageUrl, and buyNowUrl."
         },
         "updatedAt": {
           "type": "string",

@@ -1,4 +1,4 @@
-import { InstituteData, PortalLinkItem } from '../types';
+import { EbookItem, InstituteData, PortalLinkItem } from '../types';
 
 export const DEFAULT_HERO_IMAGE = '/src/assets/images/hero_jit_campus_1795242509151.jpg';
 export const DEFAULT_STOREFRONT_IMAGE =
@@ -330,12 +330,13 @@ export const DEFAULT_INSTITUTE_DATA: InstituteData = {
   enquiries: [],
 };
 
-export const DEFAULT_EBOOKS = [
+export const DEFAULT_EBOOKS: EbookItem[] = [
   {
     id: 'ebook-call-of-the-soul',
     title: 'The Call of the Soul',
+    author: 'Prasenjit Biswas',
     coverImageUrl: '/assets/aistudio/Gemini_Generated_Image_x6soo5x6soo5x6so_7b01b7cd.png',
-    buyNowUrl: 'https://drive.google.com/drive/folders/1dXe6N7wnTDPQ4yfQAZ5Hecg0qQZr1iXL',
+    buyNowUrl: 'https://drive.google.com/file/d/1VqWCc6IeS2vqW7i1_cHFVE6SRoFsL-Oq/view?usp=sharing',
   },
 ];
 

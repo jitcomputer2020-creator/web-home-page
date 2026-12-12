@@ -189,6 +189,7 @@ export interface InstituteData {
 export interface EbookItem {
   id: string;
   title: string;
+  author: string;
   coverImageUrl: string;
   buyNowUrl: string;
 }

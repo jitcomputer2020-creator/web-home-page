@@ -196,6 +196,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // 3b. E-Books
   const [editingEbookId, setEditingEbookId] = useState<string | null>(null);
   const [ebookTitle, setEbookTitle] = useState('');
+  const [ebookAuthor, setEbookAuthor] = useState('');
   const [ebookCoverUrl, setEbookCoverUrl] = useState('');
   const [ebookBuyNowUrl, setEbookBuyNowUrl] = useState('');
 
@@ -580,6 +581,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const resetEbookForm = () => {
     setEditingEbookId(null);
     setEbookTitle('');
+    setEbookAuthor('');
     setEbookCoverUrl('');
     setEbookBuyNowUrl('');
   };
@@ -614,6 +616,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             ? {
                 ...item,
                 title: ebookTitle.trim(),
+                author: ebookAuthor.trim(),
                 coverImageUrl: ebookCoverUrl.trim(),
                 buyNowUrl: ebookBuyNowUrl.trim(),
               }
@@ -625,6 +628,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const newEbook: EbookItem = {
         id: `ebook-${Date.now()}`,
         title: ebookTitle.trim(),
+        author: ebookAuthor.trim(),
         coverImageUrl: ebookCoverUrl.trim(),
         buyNowUrl: ebookBuyNowUrl.trim(),
       };
@@ -637,6 +641,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const startEditEbook = (ebook: EbookItem) => {
     setEditingEbookId(ebook.id);
     setEbookTitle(ebook.title);
+    setEbookAuthor(ebook.author || '');
     setEbookCoverUrl(ebook.coverImageUrl);
     setEbookBuyNowUrl(ebook.buyNowUrl);
   };
@@ -2141,17 +2146,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          BUY NOW Link (External URL)
+                          Writer Name
                         </label>
                         <input
-                          type="url"
-                          required
-                          value={ebookBuyNowUrl}
-                          onChange={(e) => setEbookBuyNowUrl(e.target.value)}
-                          placeholder="https://drive.google.com/..."
-                          className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono"
+                          type="text"
+                          value={ebookAuthor}
+                          onChange={(e) => setEbookAuthor(e.target.value)}
+                          placeholder="e.g. Prasenjit Biswas"
+                          className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
                         />
                       </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        BUY NOW Link (Direct PDF / Drive URL)
+                      </label>
+                      <input
+                        type="url"
+                        required
+                        value={ebookBuyNowUrl}
+                        onChange={(e) => setEbookBuyNowUrl(e.target.value)}
+                        placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
+                        className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono"
+                      />
                     </div>
 
                     <div>
@@ -2242,6 +2260,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <h4 className="font-display font-bold text-base text-[#0A2463] truncate">
                           {ebook.title}
                         </h4>
+                        {ebook.author && (
+                          <p className="text-xs font-medium text-slate-600 truncate mt-0.5">
+                            By {ebook.author}
+                          </p>
+                        )}
                         <a
                           href={ebook.buyNowUrl}
                           target="_blank"

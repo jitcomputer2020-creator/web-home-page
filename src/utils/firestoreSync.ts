@@ -202,6 +202,7 @@ export async function saveEbooksToFirestore(ebooks: EbookItem[]): Promise<void> 
     ebooks.slice(0, 100).map((item) => ({
       id: item.id,
       title: item.title.trim(),
+      author: (item.author ?? '').trim(),
       coverImageUrl: item.coverImageUrl.trim(),
       buyNowUrl: item.buyNowUrl.trim(),
     }))
