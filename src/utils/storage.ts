@@ -2,7 +2,7 @@ import { DEFAULT_EBOOKS, DEFAULT_INSTITUTE_DATA } from '../data/defaultData';
 import { EbookItem, InstituteData } from '../types';
 
 const STORAGE_KEY = 'jit_home_data_v2';
-const EBOOKS_STORAGE_KEY = 'jit_ebooks_v2';
+const EBOOKS_STORAGE_KEY = 'jit_ebooks_v3';
 
 export function loadInstituteData(): InstituteData {
   try {

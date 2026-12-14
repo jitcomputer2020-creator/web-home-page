@@ -8,6 +8,7 @@ interface EbooksSectionProps {
 
 export const EbooksSection: React.FC<EbooksSectionProps> = ({ ebooks }) => {
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
+  const [squareCovers, setSquareCovers] = useState<Record<string, boolean>>({});
 
   return (
     <section
@@ -40,24 +41,40 @@ export const EbooksSection: React.FC<EbooksSectionProps> = ({ ebooks }) => {
           <div className="flex flex-wrap justify-center lg:justify-start gap-7">
             {ebooks.map((ebook) => {
               const hasValidImage = Boolean(ebook.coverImageUrl) && !failedCovers[ebook.id];
+              const isSquareOrWide = Boolean(squareCovers[ebook.id]);
 
               return (
-                <article
+                <a
                   key={ebook.id}
-                  className="w-full sm:w-[calc(50%-14px)] lg:w-[calc(33.333%-19px)] xl:w-[calc(25%-21px)] max-w-[330px] flex flex-col justify-between rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs hover:shadow-md hover:border-[#1E40AF] hover:-translate-y-0.5 transition-all duration-200"
+                  href={ebook.buyNowUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group w-full sm:w-[calc(50%-14px)] lg:w-[calc(33.333%-19px)] xl:w-[calc(25%-21px)] max-w-[330px] flex flex-col justify-between rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs hover:shadow-md hover:border-[#1E40AF] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A2463] focus-visible:ring-offset-2"
                 >
                   <div>
                     {/* 3:4 Book Cover Preview */}
-                    <div className="aspect-[3/4] w-full bg-[#0A2463] overflow-hidden border-b border-slate-200 relative">
+                    <div className="aspect-[3/4] w-full bg-[#071739] overflow-hidden border-b border-slate-200 relative flex items-center justify-center">
                       {hasValidImage ? (
                         <img
                           src={ebook.coverImageUrl}
                           alt={ebook.title}
                           referrerPolicy="no-referrer"
+                          onLoad={(e) => {
+                            const img = e.currentTarget;
+                            if (
+                              img.naturalWidth &&
+                              img.naturalHeight &&
+                              img.naturalWidth / img.naturalHeight >= 0.9
+                            ) {
+                              setSquareCovers((prev) =>
+                                prev[ebook.id] ? prev : { ...prev, [ebook.id]: true }
+                              );
+                            }
+                          }}
                           onError={() =>
                             setFailedCovers((prev) => ({ ...prev, [ebook.id]: true }))
                           }
-                          className="w-full h-full object-cover"
+                          className={`w-full h-full ${isSquareOrWide ? 'object-contain' : 'object-cover'}`}
                         />
                       ) : (
                         <div className="w-full h-full bg-gradient-to-b from-[#071739] via-[#0A2463] to-[#1E3A8A] p-6 flex flex-col items-center justify-between text-center text-white relative">
@@ -88,7 +105,7 @@ export const EbooksSection: React.FC<EbooksSectionProps> = ({ ebooks }) => {
                     {/* Book Title & Writer Name */}
                     <div className="px-5 pt-5 pb-3">
                       <p className="text-xs font-medium text-slate-500 mb-1">
-                        Digital E-Book · Instant PDF View
+                        Digital E-Book · Instant Access
                       </p>
                       <h3 className="font-display font-extrabold text-lg text-[#0A2463] tracking-tight leading-snug">
                         {ebook.title}
@@ -103,18 +120,13 @@ export const EbooksSection: React.FC<EbooksSectionProps> = ({ ebooks }) => {
 
                   {/* Prominent Full-Width BUY NOW Button */}
                   <div className="px-5 pb-5 pt-2">
-                    <a
-                      href={ebook.buyNowUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#F59E0B] hover:bg-amber-400 text-slate-950 text-sm font-extrabold tracking-wide transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A2463] focus-visible:ring-offset-2"
-                    >
+                    <span className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#F59E0B] group-hover:bg-amber-400 text-slate-950 text-sm font-extrabold tracking-wide transition-colors duration-150 whitespace-nowrap">
                       <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>BUY NOW</span>
                       <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    </a>
+                    </span>
                   </div>
-                </article>
+                </a>
               );
             })}
           </div>

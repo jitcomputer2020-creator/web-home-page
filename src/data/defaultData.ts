@@ -345,5 +345,12 @@ export const DEFAULT_EBOOKS: EbookItem[] = [
     coverImageUrl: '/assets/aistudio/Gemini_Generated_Image_gu6dfzgu6dfzgu6d_fcb27aa7.png',
     buyNowUrl: 'https://drive.google.com/file/d/1A8vcCzLbN_KqLNXYyGP9smZ7-sNXuGZS/view?usp=sharing',
   },
+  {
+    id: 'ebook-100-self-development',
+    title: '100+ self development',
+    author: '',
+    coverImageUrl: '/assets/aistudio/Read__Learn__Grow__A_Better_You_0e90a978.png',
+    buyNowUrl: 'https://100-self-help-book.vercel.app/',
+  },
 ];
 
